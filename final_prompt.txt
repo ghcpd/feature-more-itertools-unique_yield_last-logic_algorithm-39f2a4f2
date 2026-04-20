@@ -1,0 +1,63 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: more-itertools/more-itertools
+- Local repo: /tmp/bugbash_feature-more-itertools-unique_yield_last-logic_algorithm-39f2a4f2_gpt-5.4_3y_3op7p/repo  (read & edit files here)
+- Docker container: bugbash-d286caeb  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Deduplication with custom comparison returns transformed values instead of originals
+
+After upgrading to the latest version of more-itertools, I'm seeing really strange behavior with deduplication. I have a list of filenames that I want to deduplicate in a case-insensitive way, and instead of getting back my original filenames, I'm getting back all-lowercase versions.
+
+For example, I have something like:
+```python
+import more_itertools as mi
+files = ['README.md', 'readme.md', 'Setup.cfg', 'setup.cfg', 'LICENSE']
+result = list(mi.unique_justseen(sorted(files, key=str.lower), key=str.lower))
+```
+
+Before the upgrade I'd get back `['LICENSE', 'README.md', 'Setup.cfg']` (or similar, with the original casing preserved). Now I'm getting `['license', 'readme.md', 'setup.cfg']` — everything is lowercased!
+
+Same thing happens with `unique()`. I was using it to deduplicate some string IDs by their integer value:
+```python
+ids = ['1', '10', '2', '20', '1', '10']
+result = list(mi.unique(ids, key=int))
+```
+
+Instead of getting back the original string IDs like `['1', '2', '10', '20']`, I'm now getting integers: `[1, 2, 10, 20]`. The type completely changed!
+
+This is breaking my data pipeline because downstream code expects strings but is now receiving ints (or lowercased strings). I spent hours debugging thinking it was a pandas issue before I narrowed it down to more-itertools.
+
+I'm on Python 3.12.3, Ubuntu 22.04. I upgraded from more-itertools 10.x to the latest version via pip. Not sure if this is some Python version incompatibility or if something changed in a recent release. It only seems to happen when I pass a key function — without key, everything works fine.
+
+Is anyone else seeing this? It feels like the comparison key is leaking into the output somehow.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-d286caeb bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-more-itertools-unique_yield_last-logic_algorithm-39f2a4f2_gpt-5.4_3y_3op7p/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-d286caeb bash -c "cd /repo && python3 -m pytest tests/test_more.py::ClassifyUniqueTests::test_vs_unique_justseen_key tests/test_recipes.py::UniqueJustseenTests::test_custom_key tests/test_recipes.py::UniqueTests::test_key tests/test_recipes.py::UniqueTests::test_reverse -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-more-itertools-unique_yield_last-logic_algorithm-39f2a4f2_gpt-5.4_3y_3op7p/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-more-itertools-unique_yield_last-logic_algorithm-39f2a4f2_gpt-5.4_3y_3op7p/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-d286caeb bash -c "cd /repo && python3 -m pytest tests/test_more.py::ClassifyUniqueTests::test_vs_unique_justseen_key tests/test_recipes.py::UniqueJustseenTests::test_custom_key tests/test_recipes.py::UniqueTests::test_key tests/test_recipes.py::UniqueTests::test_reverse -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-more-itertools-unique_yield_last-logic_algorithm-39f2a4f2_gpt-5.4_3y_3op7p/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
