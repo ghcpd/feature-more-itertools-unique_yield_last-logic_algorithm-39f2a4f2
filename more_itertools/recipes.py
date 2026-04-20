@@ -530,7 +530,7 @@ def unique_justseen(iterable, key=None, yield_last=False):
     if yield_last:
         return (deque(g, maxlen=1).pop() for _, g in groups)
 
-    return map(itemgetter(0), groups)
+    return map(next, map(itemgetter(1), groups))
 
 
 def unique(iterable, key=None, reverse=False, yield_last=False):
